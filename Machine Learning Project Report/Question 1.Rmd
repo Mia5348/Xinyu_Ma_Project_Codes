@@ -1,0 +1,392 @@
+---
+title: "ST443 Group project"
+author: "Xinyu Ma"
+date: '2023-11-27'
+output: html_document
+---
+
+```{r}
+library(dplyr)
+library(MASS)
+df_customer = read.csv("Customer Churn.csv",row.names = "customerID")
+train = read.csv("train.csv")
+test = read.csv("test.csv")
+```
+### Data Cleaning
+
+
+```{r}
+df_customer$gender = factor(df_customer$gender, levels=c('Female','Male'), labels=c('Female','Male'))
+df_customer$SeniorCitizen = factor(df_customer$SeniorCitizen, levels=c('0','1'), labels=c('No','Yes'))
+df_customer$Partner = factor(df_customer$Partner, levels=c('No','Yes'), labels=c('No','Yes'))
+df_customer$Dependents = factor(df_customer$Dependents, levels=c('No','Yes'), labels=c('No','Yes'))
+df_customer$PhoneService = factor(df_customer$PhoneService, levels=c('No','Yes'), labels=c('No','Yes'))
+df_customer$MultipleLines = factor(df_customer$MultipleLines, levels=c("No phone service", "No", "Yes"), labels=c("No", "No", "Yes"))
+df_customer$InternetService = factor(df_customer$InternetService, levels=c("No","DSL", "Fiber optic"), labels=c("No","DSL", "Fiber optic"))
+df_customer$OnlineSecurity = factor(df_customer$OnlineSecurity, levels=c('No','No internet service','Yes'), labels=c('No','No','Yes'))
+df_customer$OnlineBackup = factor(df_customer$OnlineBackup, levels=c('No','No internet service','Yes'), labels=c('No','No','Yes'))
+df_customer$DeviceProtection = factor(df_customer$DeviceProtection, levels=c('No','No internet service','Yes'), labels=c('No','No','Yes'))
+df_customer$TechSupport = factor(df_customer$TechSupport, levels=c('No','No internet service','Yes'), labels=c('No','No','Yes'))
+df_customer$StreamingTV = factor(df_customer$StreamingTV, levels=c('No','No internet service','Yes'), labels=c('No','No','Yes'))
+df_customer$StreamingMovies = factor(df_customer$StreamingMovies, levels=c('No','No internet service','Yes'), labels=c('No','No','Yes'))
+df_customer$Contract = factor(df_customer$Contract, levels=c("Month-to-month", "One year","Two year"), labels=c("Month-to-month", "One year","Two year"))
+df_customer$PaperlessBilling = factor(df_customer$PaperlessBilling, levels=c('No','Yes'), labels=c('No','Yes'))
+df_customer$PaymentMethod = factor(df_customer$PaymentMethod, levels=c("Electronic check", "Mailed check","Credit card (automatic)","Bank transfer (automatic)"), labels=c("Electronic check", "Mailed check","Credit card (automatic)","Bank transfer (automatic)"))
+df_customer$Churn = factor(df_customer$Churn, levels=c('No','Yes'), labels=c('No','Yes'))
+     
+```
+```{r}
+complete_rows <- complete.cases(df_customer)
+
+# Subset the data frame to keep only complete rows
+no_missing <- df_customer[complete_rows, ]
+```
+
+```{r}
+summary(no_missing)
+```
+
+```{r}
+train$gender = factor(train$gender, levels=c('Female','Male'), labels=c('Female','Male'))
+train$SeniorCitizen = factor(train$SeniorCitizen, levels=c('No','Yes'), labels=c('No','Yes'))
+train$Partner = factor(train$Partner, levels=c('No','Yes'), labels=c('No','Yes'))
+train$Dependents = factor(train$Dependents, levels=c('No','Yes'), labels=c('No','Yes'))
+train$PhoneService = factor(train$PhoneService, levels=c('No','Yes'), labels=c('No','Yes'))
+train$MultipleLines = factor(train$MultipleLines, levels=c("No phone service", "No", "Yes"),labels=c("No", "No", "Yes"))
+train$InternetService = factor(train$InternetService, levels=c("No","DSL", "Fiber optic"), labels=c("No","DSL", "Fiber optic"))
+train$OnlineSecurity = factor(train$OnlineSecurity, levels=c('No','No internet service','Yes'), labels=c('No','No','Yes'))
+train$OnlineBackup = factor(train$OnlineBackup, levels=c('No','No internet service','Yes'), labels=c('No','No','Yes'))
+train$DeviceProtection = factor(train$DeviceProtection, levels=c('No','No internet service','Yes'), labels=c('No','No','Yes'))
+train$TechSupport = factor(train$TechSupport, levels=c('No','No internet service','Yes'), labels=c('No','No','Yes'))
+train$StreamingTV = factor(train$StreamingTV, levels=c('No','No internet service','Yes'), labels=c('No','No','Yes'))
+train$StreamingMovies = factor(train$StreamingMovies, levels=c('No','No internet service','Yes'), labels=c('No','No','Yes'))
+train$Contract = factor(train$Contract, levels=c("Month-to-month", "One year","Two year"), labels=c("Month-to-month", "One year","Two year"))
+train$PaperlessBilling = factor(train$PaperlessBilling, levels=c('No','Yes'), labels=c('No','Yes'))
+train$PaymentMethod = factor(train$PaymentMethod, levels=c("Electronic check", "Mailed check","Credit card (automatic)","Bank transfer (automatic)"), labels=c("Electronic check", "Mailed check","Credit card (automatic)","Bank transfer (automatic)"))
+train$Churn = factor(train$Churn, levels=c(0,1), labels=c('No','Yes'))
+```
+
+```{r}
+#cor(train[,c(5,)])
+```
+
+```{r}
+test$gender = factor(test$gender, levels=c('Female','Male'), labels=c('Female','Male'))
+test$SeniorCitizen = factor(test$SeniorCitizen, levels=c('No','Yes'), labels=c('No','Yes'))
+test$Partner = factor(test$Partner, levels=c('No','Yes'), labels=c('No','Yes'))
+test$Dependents = factor(test$Dependents, levels=c('No','Yes'), labels=c('No','Yes'))
+test$PhoneService = factor(test$PhoneService, levels=c('No','Yes'), labels=c('No','Yes'))
+test$MultipleLines = factor(test$MultipleLines, levels=c("No phone service", "No", "Yes"), labels=c("No", "No", "Yes"))
+test$InternetService = factor(test$InternetService, levels=c("No","DSL", "Fiber optic"), labels=c("No","DSL", "Fiber optic"))
+test$OnlineSecurity = factor(test$OnlineSecurity, levels=c('No','No internet service','Yes'), labels=c('No','No','Yes'))
+test$OnlineBackup = factor(test$OnlineBackup, levels=c('No','No internet service','Yes'), labels=c('No','No','Yes'))
+test$DeviceProtection = factor(test$DeviceProtection, levels=c('No','No internet service','Yes'), labels=c('No','No','Yes'))
+test$TechSupport = factor(test$TechSupport, levels=c('No','No internet service','Yes'), labels=c('No','No','Yes'))
+test$StreamingTV = factor(test$StreamingTV, levels=c('No','No internet service','Yes'), labels=c('No','No','Yes'))
+test$StreamingMovies = factor(test$StreamingMovies, levels=c('No','No internet service','Yes'), labels=c('No','No','Yes'))
+test$Contract = factor(test$Contract, levels=c("Month-to-month", "One year","Two year"), labels=c("Month-to-month", "One year","Two year"))
+test$PaperlessBilling = factor(test$PaperlessBilling, levels=c('No','Yes'), labels=c('No','Yes'))
+test$PaymentMethod = factor(test$PaymentMethod, levels=c("Electronic check", "Mailed check","Credit card (automatic)","Bank transfer (automatic)"), labels=c("Electronic check", "Mailed check","Credit card (automatic)","Bank transfer (automatic)"))
+test$Churn = factor(test$Churn, levels=c(0,1), labels=c('No','Yes'))
+```
+
+```{r}
+train1 = subset(train, select = -TotalCharges)
+test1 = subset(test, select = -TotalCharges)
+
+```
+
+### EDA:
+
+```{r}
+summary(train)
+```
+
+### LDA
+
+
+
+
+
+```{r}
+lda_fit = lda(Churn ~ . , data = train1)
+lda_fit
+```
+```{r}
+lda_pred = predict(lda_fit, test)$class
+table(lda_pred, test1$Churn)
+mean(lda_pred != test1$Churn)
+```
+
+
+### QDA
+```{r}
+qda_fit = qda(Churn ~ ., data = train1)
+qda_fit
+```
+```{r}
+qda_pred = predict(qda_fit, test)$class
+table(qda_pred, test1$Churn)
+mean(qda_pred != test1$Churn)
+```
+
+
+
+### Tree
+```{r}
+library(tree)
+```
+
+```{r}
+tree.Churn <- tree(Churn ~ ., data = train)
+summary(tree.Churn)
+```
+training error rate is 21.1%
+
+```{r}
+plot(tree.Churn)
+text(tree.Churn, pretty = 0, cex = 1)
+```
+```{r}
+tree.Churn
+```
+
+```{r}
+tree.pred <-predict(tree.Churn, test, type="class")
+table(tree.pred, test$Churn)
+mean(tree.pred!=test$Churn)
+```
+0.2019915
+### Prunning tree
+We next consider whether prunning the tree might leadt to improved results.
+The function `cv.tree()` performs cross-validation in order to determine the optimal level of tree complexity.
+Cost complexity pruning is used to select a sequence of trees for consideration.
+We use the argument `FUN=prune.misclass` to indicate that we want the classification error rate to guild the cross-validation and pruning process, 
+rather than the default for the `cv.tree()` which is deviance.
+```{r}
+set.seed(10)
+cv.Churn <-cv.tree(tree.Churn, FUN = prune.misclass)
+```
+
+* `size`: the number of terminal nodes of each tree considered
+
+* `dev`: corresponding to errors
+
+* `k`: value of the cost-complexity parameter, which corresponds to $\alpha$ used in our slides
+```{r}
+cv.Churn
+```
+The tree with 6 or 4 terminal nodes both resulted in 1187 cross-validation error.
+```{r, results = "hold"}
+par(mfrow=c(1,2))
+plot(cv.Churn$size, cv.Churn$dev, type="b")
+plot(cv.Churn$k, cv.Churn$dev, type="b")
+```
+
+The optimal number of terminal node is 4 and we display the pruned tree graphically
+```{r}
+par(mfrow=c(1,1))
+prune.Churn4 <-prune.misclass(tree.Churn, best=4)
+plot(prune.Churn4)
+text(prune.Churn4, pretty = 0)
+```
+```{r}
+prune.Churn4
+```
+```{r}
+summary(prune.Churn4)
+```
+
+Compute the test error rate using the pruned tree 
+```{r, results = "hold"}
+tree.pred4 <-predict(prune.Churn4, test, type="class")
+table(tree.pred4,test$Churn)
+mean(tree.pred4!=test$Churn)
+```
+0.2019915
+### Bagging and Random Forest
+
+```{r}
+library(randomForest)
+set.seed(1)
+```
+
+
+Recall that bagging is simply a special case of a random forest with $m=p$, here we use `mtry=19`.
+```{r}
+bag.Churn <- randomForest(Churn ~ . , data = train, mtry=18, importance=TRUE)
+bag.Churn
+```
+OOB estimate of  error rate: 21.64%
+
+
+Predicted values on the testing data using bagging.
+```{r}
+yhat.bag <-predict(bag.Churn, newdata=test)
+plot(yhat.bag, test$Churn)
+abline(0,1)
+```
+Compute the test MSE:
+```{r}
+yhat.bag <-predict(bag.Churn, newdata=test)
+table(yhat.bag,test$Churn)
+mean(yhat.bag!=test$Churn)
+```
+
+We can view the importance of each variable:
+```{r, results = "hold"}
+importance(bag.Churn)
+varImpPlot(bag.Churn)
+```
+
+Contract, tenure, Monthly Charges, Total Charges, Internet Service are quite importatnt variables.
+
+
+
+```{r}
+K =10
+set.seed(11)
+folds = sample(rep(1:10, length = nrow(train)))
+table(folds)
+```
+```{r}
+cv_errors =matrix(0, 10, 8)
+```
+
+We could change the number of trees grown by `randomForest()` using the `ntree` argument
+
+```{r}
+for (k in 1:10){
+  for (i in 1:8){
+    ntree = c(25,50,100,200,300,400,500,1000)
+    bag.Churn_i <-randomForest(Churn ~ . , data = train[folds!=k,], mtry=5, importance=TRUE, n.tree = ntree[i])
+    yhat.rf_i <-predict(bag.Churn_i, newdata=test)
+    cv_errors[k,i] = mean(yhat.rf_i!=test$Churn)
+  }
+}
+
+```
+
+```{r}
+mer = apply(cv_errors, 2, mean)
+mer
+```
+
+```{r}
+cv_errors =matrix(0, 10, 8)
+for (k in 1:10){
+  for (i in 1:8){
+    ntree = c(1,2,5,10,20,30,40,50)
+    bag.Churn_i <-randomForest(Churn ~ . , data = train[folds!=k,], mtry=5, importance=TRUE, n.tree = ntree[i])
+    yhat.rf_i <-predict(bag.Churn_i, newdata=test)
+    cv_errors[k,i] = mean(yhat.rf_i!=test$Churn)
+  }
+}
+
+```
+
+```{r}
+mer = apply(cv_errors, 2, mean)
+mer
+```
+### 10-fold CV for Random Forest
+
+```{r}
+K = 10
+set.seed(11)
+folds = sample(rep(1:10, length = nrow(train)))
+cv_errors =matrix(0, 10, 19)
+for (k in 1:10){
+  for (i in 1:19){
+    bag.Churn_i <-randomForest(Churn ~ . , data = train[folds!=k,], mtry=i, importance=TRUE, n.tree = 1000)
+    yhat.rf_i <-predict(bag.Churn_i, newdata=test)
+    cv_errors[k,i] = mean(yhat.rf_i!=test$Churn)
+  }
+}
+```
+
+```{r}
+mer = apply(cv_errors, 2, mean)
+mer
+```
+
+```{r}
+x=1:19
+plot(x,mer)
+plot(mer, ylab="Root MSE", xlab="Model Size", pch=19, type="b")
+min_point = which.min(mer)
+points(min_point, mer[min_point], col="red", cex=2, pch=20)
+```
+
+```{r}
+bag.Churn2 <-randomForest(Churn ~ . , data = train, mtry=2, importance=TRUE, n.tree = 1000)
+bag.Churn2
+plot(bag.Churn2)
+importance(bag.Churn2)
+varImpPlot(bag.Churn2)
+```
+
+Tenure, Total Charges and Monthly Charges
+
+```{r}
+yhat.bag2 <-predict(bag.Churn2, newdata=test)
+table(yhat.bag2,test$Churn)
+mean(yhat.bag2!=test$Churn)
+```
+0.1877667
+
+
+```{r}
+set.seed(1)
+mer = c()
+for (i in 1:19){
+  bag.Churn100 <-randomForest(Churn ~ . , data = train, mtry=i, importance=TRUE, n.tree = 1000)
+  yhat.rf <-predict(bag.Churn100, newdata=test)
+  mer = c(mer,mean(yhat.rf!=test$Churn))
+}
+mer
+```
+
+```{r}
+bag.Churn2 <-randomForest(Churn ~ . , data = train, mtry=2, importance=TRUE, n.tree = 1000)
+bag.Churn2
+plot(bag.Churn2)
+importance(bag.Churn2)
+varImpPlot(bag.Churn2)
+```
+
+```{r}
+t <- tuneRF(train[, -c(1,21)], train[, 21], stepFactor = 0.5, plot = TRUE, ntreeTry = 200, trace = TRUE, improve = 0.05)
+```
+
+]
+
+### Boosting
+
+```{r}
+library(gbm)
+set.seed (1)
+boost.Churn = gbm( Churn ~ . - customerID, data = train, distribution = "gaussian",
+  n.trees = 5000, interaction.depth = 4
+)
+summary(boost.Churn)
+```
+
+We see that `TotalCharges`, `MonthlyCharges` and `tenure` are by far the most important variables.
+We can also produce partial dependence plots for these two variables.
+```{r, results = "hold"}
+plot(boost.Churn, i.var = "TotalCharges")
+plot(boost.Churn, i.var = "MonthlyCharges")
+plot(boost.Churn, i.var = "tenure")
+plot(boost.Churn, i.var = "Contract")
+plot(boost.Churn, i.var = "PaymentMethod")
+```
+
+These plots illustrate the marginal effect of the selected variables on the response after integrating out the other variables.
+
+
+
+
+
+
+
